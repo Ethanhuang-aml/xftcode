@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>俄罗斯方块 - 单人 / 双人PK</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #1b1b26 0%, #101010 55%, #070707 100%);
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .menu {
+      text-align: center;
+    }
+
+    .menu h1 {
+      font-size: 48px;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+      text-shadow:
+        0 0 12px rgba(0, 245, 212, 0.5),
+        0 0 24px rgba(123, 44, 255, 0.4);
+    }
+
+    .menu p {
+      color: #bbb;
+      margin-bottom: 36px;
+      font-size: 18px;
+    }
+
+    .menu-buttons {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+    }
+
+button {
+  padding: 13px 34px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8a2be2, #ff00ff);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow:
+    0 0 18px rgba(255, 0, 255, 0.35),
+    inset 0 0 10px rgba(255, 255, 255, 0.12);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 26px rgba(255, 0, 255, 0.52),
+    0 0 34px rgba(138, 43, 226, 0.42),
+    inset 0 0 12px rgba(255, 255, 255, 0.18);
+}
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 0, 255, 0.55);
+  color: #ffe6ff;
+  box-shadow:
+    0 0 14px rgba(255, 0, 255, 0.24),
+    inset 0 0 10px rgba(255, 255, 255, 0.06);
+}
+
+.secondary-btn:hover {
+  background: rgba(255, 0, 255, 0.13);
+  box-shadow:
+    0 0 24px rgba(255, 0, 255, 0.42),
+    inset 0 0 12px rgba(255, 255, 255, 0.1);
+}
+
+    h1 {
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .status {
+      height: 30px;
+      text-align: center;
+      margin-bottom: 18px;
+      color: #00f5d4;
+      font-size: 20px;
+      text-shadow: 0 0 10px rgba(0, 245, 212, 0.45);
+    }
+
+    .game-wrapper {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .game-area {
+      display: flex;
+      gap: 34px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .side-panel,
+    .player {
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(26, 26, 26, 0.92);
+      border: 1px solid rgba(0, 245, 212, 0.12);
+      box-shadow:
+        0 0 26px rgba(0, 245, 212, 0.08),
+        0 0 45px rgba(123, 44, 255, 0.06);
+    }
+
+    .side-panel {
+      width: 200px;
+    }
+
+    .player {
+      width: 560px;
+    }
+
+    .player h2 {
+      margin: 0 0 14px;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .player-inner {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .player-side {
+      width: 190px;
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    canvas {
+      background: #202020;
+      border: 3px solid rgba(255, 255, 255, 0.28);
+      display: block;
+      margin: 0 auto;
+      box-shadow:
+        inset 0 0 18px rgba(0, 0, 0, 0.45),
+        0 0 16px rgba(0, 245, 212, 0.08);
+    }
+
+    .info {
+      margin-top: 0;
+      line-height: 1.8;
+      font-size: 17px;
+      color: #f4f4f4;
+    }
+
+    .controls {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(0, 245, 212, 0.22);
+      font-size: 14px;
+      color: #d7faff;
+      line-height: 1.85;
+    }
+
+    .controls strong {
+      color: #00f5d4;
+      font-weight: 700;
+    }
+
+    .button-group {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pk-buttons {
+      text-align: center;
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    .winner {
+      border: 2px solid rgba(0, 245, 212, 0.85);
+      box-shadow:
+        0 0 28px rgba(0, 245, 212, 0.36),
+        0 0 48px rgba(123, 44, 255, 0.18);
+    }
+
+    .loser {
+      border: 2px solid rgba(255, 60, 100, 0.8);
+      opacity: 0.65;
+    }
+
+    @media (max-width: 1200px) {
+      body {
+        align-items: flex-start;
+        padding: 28px 0;
+      }
+
+      .game-area {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .game-wrapper,
+      .player-inner {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .player {
+        width: auto;
+      }
+
+      .player-side {
+        width: 300px;
+        min-height: auto;
+      }
+
+      .menu-buttons,
+      .pk-buttons {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 菜单页面 -->
+  <div class="menu" id="menuScreen">
+    <h1>俄罗斯方块</h1>
+    <p>请选择游戏模式</p>
+
+    <div class="menu-buttons">
+      <button onclick="startSingleMode()">单人模式</button>
+      <button onclick="startPKMode()">双人 PK 模式</button>
+    </div>
+  </div>
+
+  <!-- 单人模式 -->
+  <div id="singleScreen" class="hidden">
+    <h1>单人俄罗斯方块</h1>
+    <div class="status" id="singleStatus">游戏开始！</div>
+
+    <div class="game-wrapper">
+      <canvas id="singleCanvas" width="300" height="600"></canvas>
+
+      <div class="side-panel">
+        <div class="info">
+          分数：<span id="singleScore">0</span><br />
+          行数：<span id="singleLines">0</span><br />
+          等级：<span id="singleLevel">1</span>
+        </div>
+
+        <div class="controls">
+          <strong>操作说明</strong><br />
+          ←：左移<br />
+          →：右移<br />
+          ↓：加速下落<br />
+          ↑：旋转<br />
+          空格：直接落下
+        </div>
+
+        <div class="button-group">
+          <button onclick="restartSingleGame()">重新开始</button>
+          <button class="secondary-btn" onclick="backToMenu()">返回菜单</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 双人 PK 模式 -->
+  <div id="pkScreen" class="hidden">
+    <h1>双人 PK 俄罗斯方块</h1>
+    <div class="status" id="pkStatus">游戏开始！</div>
+
+    <div class="game-area">
+      <div class="player" id="player1Box">
+        <h2>玩家 1</h2>
+
+        <div class="player-inner">
+          <canvas id="canvas1" width="300" height="600"></canvas>
+
+          <div class="player-side">
+            <div class="info">
+              分数：<span id="score1">0</span><br />
+              行数：<span id="lines1">0</span><br />
+              等级：<span id="level1">1</span>
+            </div>
+
+            <div class="controls">
+              <strong>操作说明</strong><br />
+              A：左移<br />
+              D：右移<br />
+              S：加速下落<br />
+              W：旋转<br />
+              空格：直接落下
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player" id="player2Box">
+        <h2>玩家 2</h2>
+
+        <div class="player-inner">
+          <canvas id="canvas2" width="300" height="600"></canvas>
+
+          <div class="player-side">
+            <div class="info">
+              分数：<span id="score2">0</span><br />
+              行数：<span id="lines2">0</span><br />
+              等级：<span id="level2">1</span>
+            </div>
+
+            <div class="controls">
+              <strong>操作说明</strong><br />
+              ←：左移<br />
+              →：右移<br />
+              ↓：加速下落<br />
+              ↑：旋转<br />
+              Enter：直接落下
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pk-buttons">
+      <button onclick="restartPKGame()">重新开始</button>
+      <button class="secondary-btn" onclick="backToMenu()">返回菜单</button>
+    </div>
+  </div>
+
+  <script>
+    const COLS = 10;
+    const ROWS = 20;
+    const BLOCK = 30;
+
+    const colors = [
+      null,
+      "#00f0f0",
+      "#0000f0",
+      "#f0a000",
+      "#f0f000",
+      "#00f000",
+      "#a000f0",
+      "#f00000"
+    ];
+
+    const pieces = {
+      I: [
+        [0, 1, 0, 0],
+        [0, 1, 0, 0],
+        [0, 1, 0, 0],
+        [0, 1, 0, 0]
+      ],
+      J: [
+        [0, 2, 0],
+        [0, 2, 0],
+        [2, 2, 0]
+      ],
+      L: [
+        [0, 3, 0],
+        [0, 3, 0],
+        [0, 3, 3]
+      ],
+      O: [
+        [4, 4],
+        [4, 4]
+      ],
+      S: [
+        [0, 5, 5],
+        [5, 5, 0],
+        [0, 0, 0]
+      ],
+      T: [
+        [0, 6, 0],
+        [6, 6, 6],
+        [0, 0, 0]
+      ],
+      Z: [
+        [7, 7, 0],
+        [0, 7, 7],
+        [0, 0, 0]
+      ]
+    };
+
+    let currentMode = "menu";
+    let animationId = null;
+
+    let singlePlayer = null;
+    let pkPlayer1 = null;
+    let pkPlayer2 = null;
+
+    let singleGameOver = false;
+    let pkGameOver = false;
+
+    let lastTime = 0;
+
+    const menuScreen = document.getElementById("menuScreen");
+    const singleScreen = document.getElementById("singleScreen");
+    const pkScreen = document.getElementById("pkScreen");
+
+    const singleStatus = document.getElementById("singleStatus");
+    const pkStatus = document.getElementById("pkStatus");
+
+    function showScreen(screenName) {
+      menuScreen.classList.add("hidden");
+      singleScreen.classList.add("hidden");
+      pkScreen.classList.add("hidden");
+
+      if (screenName === "menu") {
+        menuScreen.classList.remove("hidden");
+      }
+
+      if (screenName === "single") {
+        singleScreen.classList.remove("hidden");
+      }
+
+      if (screenName === "pk") {
+        pkScreen.classList.remove("hidden");
+      }
+    }
+
+    function stopLoop() {
+      if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    }
+
+    function backToMenu() {
+      stopLoop();
+      currentMode = "menu";
+      showScreen("menu");
+    }
+
+    function createBoard() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    }
+
+    function createPiece() {
+      const types = "IJLOSTZ";
+      const type = types[Math.floor(Math.random() * types.length)];
+
+      return {
+        matrix: pieces[type].map(row => [...row]),
+        x: Math.floor(COLS / 2) - 2,
+        y: 0
+      };
+    }
+
+    function createPlayer(config) {
+      const canvas = document.getElementById(config.canvasId);
+
+      return {
+        name: config.name,
+        canvas,
+        ctx: canvas.getContext("2d"),
+        board: createBoard(),
+        piece: createPiece(),
+        score: 0,
+        lines: 0,
+        level: 1,
+        dropInterval: 1000,
+        dropCounter: 0,
+        isDead: false,
+        scoreEl: document.getElementById(config.scoreId),
+        linesEl: document.getElementById(config.linesId),
+        levelEl: document.getElementById(config.levelId),
+        boxEl: config.boxId ? document.getElementById(config.boxId) : null
+      };
+    }
+
+    function drawBlock(player, x, y, color) {
+      const ctx = player.ctx;
+
+      ctx.fillStyle = color;
+      ctx.fillRect(x * BLOCK, y * BLOCK, BLOCK, BLOCK);
+
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x * BLOCK, y * BLOCK, BLOCK, BLOCK);
+    }
+
+    function drawBoard(player) {
+      const ctx = player.ctx;
+      ctx.clearRect(0, 0, player.canvas.width, player.canvas.height);
+
+      player.board.forEach((row, y) => {
+        row.forEach((value, x) => {
+          if (value !== 0) {
+            drawBlock(player, x, y, colors[value]);
+          }
+        });
+      });
+    }
+
+    function drawPiece(player) {
+      player.piece.matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+          if (value !== 0) {
+            drawBlock(
+              player,
+              player.piece.x + x,
+              player.piece.y + y,
+              colors[value]
+            );
+          }
+        });
+      });
+    }
+
+    function collide(player) {
+      const matrix = player.piece.matrix;
+      const board = player.board;
+
+      for (let y = 0; y < matrix.length; y++) {
+        for (let x = 0; x < matrix[y].length; x++) {
+          if (matrix[y][x] !== 0) {
+            const newY = player.piece.y + y;
+            const newX = player.piece.x + x;
+
+            if (
+              newX < 0 ||
+              newX >= COLS ||
+              newY >= ROWS ||
+              board[newY]?.[newX] !== 0
+            ) {
+              return true;
+            }
+          }
+        }
+      }
+
+      return false;
+    }
+
+    function merge(player) {
+      player.piece.matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+          if (value !== 0) {
+            const boardY = player.piece.y + y;
+            const boardX = player.piece.x + x;
+
+            if (boardY >= 0 && boardY < ROWS) {
+              player.board[boardY][boardX] = value;
+            }
+          }
+        });
+      });
+    }
+
+    function rotateMatrix(matrix) {
+      return matrix[0].map((_, index) =>
+        matrix.map(row => row[index]).reverse()
+      );
+    }
+
+    function rotatePiece(player) {
+      if (!player || player.isDead) return;
+
+      const oldMatrix = player.piece.matrix;
+      player.piece.matrix = rotateMatrix(player.piece.matrix);
+
+      if (collide(player)) {
+        player.piece.matrix = oldMatrix;
+      }
+    }
+
+    function movePiece(player, dir) {
+      if (!player || player.isDead) return;
+
+      player.piece.x += dir;
+
+      if (collide(player)) {
+        player.piece.x -= dir;
+      }
+    }
+
+    function dropPiece(player) {
+      if (!player || player.isDead) return;
+
+      player.piece.y++;
+
+      if (collide(player)) {
+        player.piece.y--;
+        merge(player);
+        clearLines(player);
+
+        player.piece = createPiece();
+
+        if (collide(player)) {
+          player.isDead = true;
+
+          if (currentMode === "single") {
+            finishSingleGame();
+          } else if (currentMode === "pk") {
+            finishPKGame(player);
+          }
+        }
+      }
+
+      player.dropCounter = 0;
+    }
+
+    function hardDrop(player) {
+      if (!player || player.isDead) return;
+
+      while (!collide(player)) {
+        player.piece.y++;
+      }
+
+      player.piece.y--;
+      merge(player);
+      clearLines(player);
+
+      player.piece = createPiece();
+
+      if (collide(player)) {
+        player.isDead = true;
+
+        if (currentMode === "single") {
+          finishSingleGame();
+        } else if (currentMode === "pk") {
+          finishPKGame(player);
+        }
+      }
+    }
+
+    function clearLines(player) {
+      let cleared = 0;
+
+      outer: for (let y = player.board.length - 1; y >= 0; y--) {
+        for (let x = 0; x < COLS; x++) {
+          if (player.board[y][x] === 0) {
+            continue outer;
+          }
+        }
+
+        const row = player.board.splice(y, 1)[0].fill(0);
+        player.board.unshift(row);
+        cleared++;
+        y++;
+      }
+
+      if (cleared > 0) {
+        player.lines += cleared;
+        player.score += cleared * 100 * player.level;
+        player.level = Math.floor(player.lines / 10) + 1;
+        player.dropInterval = Math.max(120, 1000 - (player.level - 1) * 90);
+
+        updateInfo(player);
+      }
+    }
+
+    function updateInfo(player) {
+      player.scoreEl.textContent = player.score;
+      player.linesEl.textContent = player.lines;
+      player.levelEl.textContent = player.level;
+    }
+
+    function updatePlayer(player, deltaTime) {
+      if (!player || player.isDead) return;
+
+      player.dropCounter += deltaTime;
+
+      if (player.dropCounter > player.dropInterval) {
+        dropPiece(player);
+      }
+
+      drawBoard(player);
+      drawPiece(player);
+    }
+
+    function startSingleMode() {
+      stopLoop();
+      currentMode = "single";
+      showScreen("single");
+      restartSingleGame();
+    }
+
+    function restartSingleGame() {
+      stopLoop();
+
+      currentMode = "single";
+      singleGameOver = false;
+      lastTime = 0;
+      singleStatus.textContent = "游戏开始！";
+
+      singlePlayer = createPlayer({
+        name: "玩家",
+        canvasId: "singleCanvas",
+        scoreId: "singleScore",
+        linesId: "singleLines",
+        levelId: "singleLevel"
+      });
+
+      updateInfo(singlePlayer);
+      drawBoard(singlePlayer);
+
+      animationId = requestAnimationFrame(updateSingle);
+    }
+
+    function finishSingleGame() {
+      singleGameOver = true;
+      singleStatus.textContent = `游戏结束！你的分数是 ${singlePlayer.score}`;
+    }
+
+    function updateSingle(time = 0) {
+      if (currentMode !== "single") return;
+
+      const deltaTime = time - lastTime;
+      lastTime = time;
+
+      if (!singleGameOver) {
+        updatePlayer(singlePlayer, deltaTime);
+        animationId = requestAnimationFrame(updateSingle);
+      }
+    }
+
+    function startPKMode() {
+      stopLoop();
+      currentMode = "pk";
+      showScreen("pk");
+      restartPKGame();
+    }
+
+    function restartPKGame() {
+      stopLoop();
+
+      currentMode = "pk";
+      pkGameOver = false;
+      lastTime = 0;
+      pkStatus.textContent = "游戏开始！";
+
+      pkPlayer1 = createPlayer({
+        name: "玩家 1",
+        canvasId: "canvas1",
+        scoreId: "score1",
+        linesId: "lines1",
+        levelId: "level1",
+        boxId: "player1Box"
+      });
+
+      pkPlayer2 = createPlayer({
+        name: "玩家 2",
+        canvasId: "canvas2",
+        scoreId: "score2",
+        linesId: "lines2",
+        levelId: "level2",
+        boxId: "player2Box"
+      });
+
+      pkPlayer1.boxEl.classList.remove("winner", "loser");
+      pkPlayer2.boxEl.classList.remove("winner", "loser");
+
+      updateInfo(pkPlayer1);
+      updateInfo(pkPlayer2);
+
+      drawBoard(pkPlayer1);
+      drawBoard(pkPlayer2);
+
+      animationId = requestAnimationFrame(updatePK);
+    }
+
+    function finishPKGame(loser) {
+      pkGameOver = true;
+
+      const winner = loser === pkPlayer1 ? pkPlayer2 : pkPlayer1;
+
+      pkStatus.textContent = `${winner.name} 获胜！${loser.name} 输了。`;
+
+      loser.boxEl.classList.add("loser");
+      winner.boxEl.classList.add("winner");
+    }
+
+    function updatePK(time = 0) {
+      if (currentMode !== "pk") return;
+
+      const deltaTime = time - lastTime;
+      lastTime = time;
+
+      if (!pkGameOver) {
+        updatePlayer(pkPlayer1, deltaTime);
+        updatePlayer(pkPlayer2, deltaTime);
+
+        animationId = requestAnimationFrame(updatePK);
+      }
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (
+        ["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", " ", "Enter"].includes(event.key)
+      ) {
+        event.preventDefault();
+      }
+
+      if (currentMode === "single" && !singleGameOver) {
+        switch (event.key) {
+          case "ArrowLeft":
+            movePiece(singlePlayer, -1);
+            break;
+
+          case "ArrowRight":
+            movePiece(singlePlayer, 1);
+            break;
+
+          case "ArrowDown":
+            dropPiece(singlePlayer);
+            break;
+
+          case "ArrowUp":
+            rotatePiece(singlePlayer);
+            break;
+
+          case " ":
+            hardDrop(singlePlayer);
+            break;
+        }
+      }
+
+      if (currentMode === "pk" && !pkGameOver) {
+        switch (event.key) {
+          case "a":
+          case "A":
+            movePiece(pkPlayer1, -1);
+            break;
+
+          case "d":
+          case "D":
+            movePiece(pkPlayer1, 1);
+            break;
+
+          case "s":
+          case "S":
+            dropPiece(pkPlayer1);
+            break;
+
+          case "w":
+          case "W":
+            rotatePiece(pkPlayer1);
+            break;
+
+          case " ":
+            hardDrop(pkPlayer1);
+            break;
+
+          case "ArrowLeft":
+            movePiece(pkPlayer2, -1);
+            break;
+
+          case "ArrowRight":
+            movePiece(pkPlayer2, 1);
+            break;
+
+          case "ArrowDown":
+            dropPiece(pkPlayer2);
+            break;
+
+          case "ArrowUp":
+            rotatePiece(pkPlayer2);
+            break;
+
+          case "Enter":
+            hardDrop(pkPlayer2);
+            break;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
